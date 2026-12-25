@@ -16,7 +16,7 @@
 		<!-- IronSoftware.System.Drawing version for every target; its lib/net462 uses SkiaSharp and has no
 		     SixLabors.ImageSharp. IronXL gets Drawing through this project, and its pipeline reads this property to fill
 		     the dependency groups in IronXL.nuspec, so this is the only place the version is set. -->
-		<IronDrawingVersion>2027.1.6</IronDrawingVersion>
+		<IronDrawingVersion>2027.1.7</IronDrawingVersion>
 	</PropertyGroup>
 
 	<ItemGroup>

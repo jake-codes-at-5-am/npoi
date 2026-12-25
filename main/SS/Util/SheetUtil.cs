@@ -23,6 +23,7 @@ namespace NPOI.SS.Util
     using System.Collections.Concurrent;
     using System.Collections.Generic;
     using System.Globalization;
+    using System.IO;
     using System.Linq;
     using System.Runtime.CompilerServices;
 
@@ -1511,7 +1512,44 @@ namespace NPOI.SS.Util
                 return new Font(preferredFamily.Value, cacheKey.FontHeightInPoints, cacheKey.Style);
             }
 
-            throw new FontException("No fonts found installed on the machine.");
+            Exception loadError = FindFontLoadError();
+            throw loadError == null
+                ? new FontException("No fonts found installed on the machine.")
+                : new FontException("The installed fonts could not be read because an assembly could not be loaded: "
+                    + loadError.Message + " On .NET Framework, check the binding redirects in the application's config file.");
+        }
+
+        /// <summary>
+        /// SixLabors.Fonts skips every font it cannot read without reporting why, so an assembly that fails to load
+        /// (for example System.Memory without a binding redirect) looks like a machine without fonts. Reads one
+        /// installed font directly to find that error.
+        /// </summary>
+        /// <returns>The assembly load error, or null when there is none.</returns>
+        private static Exception FindFontLoadError()
+        {
+            try
+            {
+                string folder = Environment.GetFolderPath(Environment.SpecialFolder.Fonts);
+                string file = string.IsNullOrEmpty(folder) || !Directory.Exists(folder)
+                    ? null
+                    : Directory.EnumerateFiles(folder, "*.ttf").FirstOrDefault();
+                if (file != null)
+                {
+                    _ = new FontCollection().Add(file);
+                }
+            }
+            catch (Exception e)
+            {
+                for (Exception inner = e; inner != null; inner = inner.InnerException)
+                {
+                    if (inner is FileLoadException || (inner is FileNotFoundException missing && !File.Exists(missing.FileName)))
+                    {
+                        return inner;
+                    }
+                }
+            }
+
+            return null;
         }
 
         private static readonly ConcurrentDictionary<FontCacheKey, float> _lineHeights = new();
